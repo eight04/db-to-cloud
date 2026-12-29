@@ -996,6 +996,7 @@ var dbToCloud = (function (exports) {
     });
     var shaCache = new Map();
     var shaCacheTs = 0;
+    var FORGEJO = false;
     return {
       name: "github",
       get,
@@ -1106,7 +1107,7 @@ var dbToCloud = (function (exports) {
           }
           try {
             var result = yield requestAPI({
-              method: "PUT",
+              method: FORGEJO && !params.sha ? "POST" : "PUT",
               path,
               contentType: "application/json",
               body: JSON.stringify(params)
@@ -1115,6 +1116,11 @@ var dbToCloud = (function (exports) {
             shaCache.set(file, result.content.sha);
             return;
           } catch (err) {
+            if (!params.sha && !FORGEJO && err.message.match(/sha.+required/i)) {
+              // FIXME: https://github.com/eight04/db-to-cloud/issues/38
+              FORGEJO = true;
+              continue;
+            }
             if (err.code === 422 || err.code === 409) {
               if (overwrite && retried < 1 && (yield updateShaCache(file))) {
                 retried++;
@@ -1222,8 +1228,8 @@ var dbToCloud = (function (exports) {
             if (err.code === 404) {
               return;
             }
-            if (retried < 1 && (err.code === 409 || err.code === 422) && (yield updateShaCache(file))) {
-              // NOTE we get 422 error on gitea
+            if (retried < 1 && (err.code === 409 || err.code === 422 || err.code === 400) && (yield updateShaCache(file))) {
+              // NOTE we get 422 error on gitea, 400 on forgejo
               var newSha = shaCache.get(file);
               if (!newSha) {
                 // The file doesn't exist, nothing to delete.
