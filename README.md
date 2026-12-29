@@ -529,6 +529,10 @@ If your adapter uses an access token, make sure to throw a proper authentication
 Changelog
 ---------
 
+* 0.9.2 (Dec 29, 2026)
+
+  - Fix: github adapter doesn't work on forgejo.
+
 * 0.9.1 (Oct 16, 2026)
 
   - Fix: github adapter doesn't work after a reboot.
